@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Twin - Conservazione Libro Antico</title>
+    <link rel="stylesheet" href="src/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header id="header">
+            <h1>📚 Digital Twin - Stato di Conservazione Libro Antico</h1>
+            <div class="header-info">
+                <span id="current-date">Data simulazione: --</span>
+                <span id="simulation-speed">Velocità: 1x</span>
+            </div>
+        </header>
+
+        <!-- Main Container -->
+        <div id="main-container">
+            <!-- 3D Viewer -->
+            <div id="viewer-container">
+                <canvas id="book-canvas"></canvas>
+                <div id="viewer-controls">
+                    <button id="btn-front" title="Vista Frontale">📖 Fronte</button>
+                    <button id="btn-back" title="Vista Posteriore">📕 Retro</button>
+                    <button id="btn-spine" title="Vista Dorso">📗 Dorso</button>
+                    <button id="btn-top" title="Vista Dall'Alto">⬆️ Alto</button>
+                    <button id="btn-reset" title="Reset Vista">🔄 Reset</button>
+                </div>
+                <div id="viewer-overlay">
+                    <div id="page-info">Pagina: <span id="current-page">Copertina</span></div>
+                    <div id="degradation-level">Livello Degrado: <span id="deg-value">--</span></div>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div id="control-panel">
+                <!-- Environmental Parameters -->
+                <section class="panel-section">
+                    <h2>🌡️ Parametri Ambientali</h2>
+                    <div class="parameter-group">
+                        <label for="temperature">Temperatura (°C)</label>
+                        <input type="range" id="temperature" min="0" max="50" value="20">
+                        <span class="param-value" id="temp-value">20°C</span>
+                        <div class="param-indicator" id="temp-indicator"></div>
+                    </div>
+                    <div class="parameter-group">
+                        <label for="humidity">Umidità Relativa (%)</label>
+                        <input type="range" id="humidity" min="0" max="100" value="50">
+                        <span class="param-value" id="humidity-value">50%</span>
+                        <div class="param-indicator" id="humidity-indicator"></div>
+                    </div>
+                    <div class="parameter-group">
+                        <label for="light">Esposizione Luce (lux)</label>
+                        <input type="range" id="light" min="0" max="1000" value="50">
+                        <span class="param-value" id="light-value">50 lux</span>
+                        <div class="param-indicator" id="light-indicator"></div>
+                    </div>
+                </section>
+
+                <!-- Book Properties -->
+                <section class="panel-section">
+                    <h2>📜 Proprietà del Libro</h2>
+                    <div class="parameter-group">
+                        <label for="paper-ph">pH Carta</label>
+                        <input type="range" id="paper-ph" min="3" max="9" step="0.1" value="6.5">
+                        <span class="param-value" id="ph-value">6.5</span>
+                        <div class="param-indicator" id="ph-indicator"></div>
+                    </div>
+                    <div class="parameter-group">
+                        <label for="book-age">Età del Libro (anni)</label>
+                        <input type="range" id="book-age" min="50" max="600" value="200">
+                        <span class="param-value" id="age-value">200 anni</span>
+                    </div>
+                    <div class="info-display">
+                        <div class="info-item">
+                            <span class="info-label">Materiale:</span>
+                            <span class="info-value" id="material-type">Pergamena/Carta</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Rilegatura:</span>
+                            <span class="info-value" id="binding-type">Pelle con nervi</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Degradation Factors -->
+                <section class="panel-section">
+                    <h2>⚠️ Fattori di Degrado</h2>
+                    <div class="degradation-grid">
+                        <div class="deg-item">
+                            <span class="deg-icon">🦠</span>
+                            <span class="deg-label">Biologico</span>
+                            <div class="deg-bar">
+                                <div class="deg-fill" id="bio-deg"></div>
+                            </div>
+                            <span class="deg-percent" id="bio-percent">0%</span>
+                        </div>
+                        <div class="deg-item">
+                            <span class="deg-icon">⚗️</span>
+                            <span class="deg-label">Chimico</span>
+                            <div class="deg-bar">
+                                <div class="deg-fill" id="chem-deg"></div>
+                            </div>
+                            <span class="deg-percent" id="chem-percent">0%</span>
+                        </div>
+                        <div class="deg-item">
+                            <span class="deg-icon">🔧</span>
+                            <span class="deg-label">Meccanico</span>
+                            <div class="deg-bar">
+                                <div class="deg-fill" id="mech-deg"></div>
+                            </div>
+                            <span class="deg-percent" id="mech-percent">0%</span>
+                        </div>
+                        <div class="deg-item">
+                            <span class="deg-icon">☀️</span>
+                            <span class="deg-label">Fotochimico</span>
+                            <div class="deg-bar">
+                                <div class="deg-fill" id="photo-deg"></div>
+                            </div>
+                            <span class="deg-percent" id="photo-percent">0%</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Simulation Controls -->
+                <section class="panel-section">
+                    <h2>⏱️ Simulazione Temporale</h2>
+                    <div class="simulation-controls">
+                        <button id="btn-play" class="sim-btn">▶️ Avvia</button>
+                        <button id="btn-pause" class="sim-btn">⏸️ Pausa</button>
+                        <button id="btn-reset-sim" class="sim-btn">🔄 Reset</button>
+                    </div>
+                    <div class="parameter-group">
+                        <label for="sim-speed">Velocità Simulazione</label>
+                        <select id="sim-speed">
+                            <option value="1">1x (1 anno/sec)</option>
+                            <option value="5">5x (5 anni/sec)</option>
+                            <option value="10">10x (10 anni/sec)</option>
+                            <option value="50">50x (50 anni/sec)</option>
+                        </select>
+                    </div>
+                    <div class="time-display">
+                        <div class="time-item">
+                            <span class="time-label">Tempo Simulato:</span>
+                            <span class="time-value" id="sim-time">0 anni</span>
+                        </div>
+                        <div class="time-item">
+                            <span class="time-label">Anno Corrente:</span>
+                            <span class="time-value" id="sim-year">2024</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Visualization Mode -->
+                <section class="panel-section">
+                    <h2>🎨 Modalità Visualizzazione</h2>
+                    <div class="viz-buttons">
+                        <button id="viz-normal" class="viz-btn active">Normale</button>
+                        <button id="viz-heatmap" class="viz-btn">Heat Map</button>
+                        <button id="viz-damage" class="viz-btn">Danni</button>
+                        <button id="viz-xray" class="viz-btn">X-Ray</button>
+                    </div>
+                    <div class="legend" id="heatmap-legend" style="display:none;">
+                        <span class="legend-title">Legenda Degrado:</span>
+                        <div class="legend-bar"></div>
+                        <div class="legend-labels">
+                            <span>0% Ottimo</span>
+                            <span>100% Critico</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div id="charts-section">
+            <div class="chart-container">
+                <h3>📈 Evoluzione Degrado nel Tempo</h3>
+                <canvas id="degradation-chart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>📊 Distribuzione Fattori di Rischio</h3>
+                <canvas id="risk-chart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>🔮 Previsione Conservazione</h3>
+                <canvas id="prediction-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div id="alerts-section">
+            <h2>🚨 Avvisi e Raccomandazioni</h2>
+            <div id="alerts-container"></div>
+        </div>
+
+        <!-- Footer -->
+        <footer id="footer">
+            <p>Digital Twin - Sistema di Monitoraggio Conservazione Libri Antichi v1.0</p>
+            <p>Parametri basati su standard di conservazione IFLA/UNESCO</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="src/js/BookModel.js"></script>
+    <script src="src/js/DegradationSimulator.js"></script>
+    <script src="src/js/VisualizationManager.js"></script>
+    <script src="src/js/ChartManager.js"></script>
+    <script src="src/js/AlertSystem.js"></script>
+    <script src="src/js/main.js"></script>
+</body>
+</html>
